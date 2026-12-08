@@ -1,16 +1,22 @@
 // Loads .env once and fails fast when a required key is missing.
 require('dotenv').config({ quiet: true });
 
-const REQUIRED = [
-  'DB_HOST',
-  'DB_PORT',
-  'DB_NAME',
-  'DB_USER',
-  'DB_PASSWORD',
-  'HUB_API_KEY',
-  'JWT_SECRET',
-  'CORS_ORIGINS',
-];
+const nodeEnv = process.env.NODE_ENV || 'development';
+const hasDatabaseUrl = Boolean(process.env.DATABASE_URL);
+
+const REQUIRED = hasDatabaseUrl
+  ? ['HUB_API_KEY', 'JWT_SECRET', 'CORS_ORIGINS']
+  : [
+      'DB_HOST',
+      'DB_PORT',
+      'DB_NAME',
+      'DB_USER',
+      'DB_PASSWORD',
+      'HUB_API_KEY',
+      'JWT_SECRET',
+      'CORS_ORIGINS',
+    ];
+
 const missing = REQUIRED.filter((key) => !process.env[key]);
 
 if (missing.length > 0) {
@@ -20,8 +26,11 @@ if (missing.length > 0) {
   );
 }
 
+const rawDbName = process.env.DB_NAME || '';
+const dbName = nodeEnv === 'test' && rawDbName ? `${rawDbName}_test` : rawDbName;
+
 module.exports = {
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
   port: Number(process.env.PORT) || 3001,
   hubApiKey: process.env.HUB_API_KEY,
   corsOrigins: process.env.CORS_ORIGINS.split(',')
@@ -33,9 +42,11 @@ module.exports = {
     expiresIn: process.env.JWT_EXPIRES_IN || '1h',
   },
   db: {
+    url: process.env.DATABASE_URL || null,
+    ssl: process.env.DB_SSL === 'true',
     host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT),
-    name: process.env.DB_NAME,
+    port: process.env.DB_PORT ? Number(process.env.DB_PORT) : 5432,
+    name: dbName,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
   },
