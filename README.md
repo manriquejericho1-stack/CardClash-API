@@ -171,3 +171,14 @@ npm run test:coverage
 
 - **Unit tests (`tests/unit/`)**: Use `jest.mock(...)` on repositories so scoring boundaries (`pointsFor`), shared ranks (`rankLeaderboard`), auth/enumeration guards, question rules, and session step checks run in milliseconds without a database.
 - **HTTP integration tests (`tests/api/`)**: Use `supertest` against the Express app and `<DB_NAME>_test`, asserting HTTP statuses and specific `error.code` payloads for auth, question bank, uploads, CORS, sessions, gameplay, and Hub `/results`.
+
+## SE1 Portfolio & Documentation
+
+- Interactive Swagger UI: `/api/v1/docs/` (OpenAPI 3.0.3 JSON at `/api/v1/openapi.json`)
+- [Technical specification](docs/technical-spec.md)
+- [Data dictionary (all 20 tables)](docs/data-dictionary.md) (`npm run docs:dictionary`)
+- [Generated API reference (26 operations)](docs/api-reference.md) (`npm run docs:api`)
+- [User guide by role](docs/user-guide.md)
+- [SE2 frontend handoff](docs/se2-handoff.md)
+- [Architecture and UML diagrams](docs/diagrams/README.md)
+- [Development journey](docs/development-journey.md) · [Changelog](CHANGELOG.md)
