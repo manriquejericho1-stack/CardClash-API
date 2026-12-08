@@ -38,6 +38,15 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 - What I would explain to a classmate: Speed scoring must use server timestamps (`question_started_at` saved when advancing) and atomic `player.increment()` inside the same database transaction as `Answer.create()` so clients cannot spoof response times and concurrent requests never lose points or bypass the one-answer constraint.
 
 ## M4 · Automated tests and server preparation
+- Dates worked: Dec 8, 2026 · Time spent: 2 hours
+- Goal: Harden the Express app and Render config (`trust proxy`, `helmet`, `cors` allow-list, `DATABASE_URL` / `DB_SSL`), isolate the `_test` database, and reach >= 60% coverage with fast `jest.mock` unit tests and `supertest` HTTP tests.
+- What I built: `src/app.js`, `src/config/env.js`, `src/config/database.js`, `src/models/index.js`, `render.yaml`, `package.json`, `tests/unit/scoring.service.test.js`, `tests/unit/gameplay.service.test.js`, `tests/unit/auth.service.test.js`, `tests/unit/question.service.test.js`, `tests/unit/session.service.test.js`, `tests/api/auth.api.test.js`, `tests/api/question-sets.api.test.js`, `tests/api/gameplay.api.test.js`, and `README.md`.
+- Evidence: `feature/deploy-prep` (`7586d54`, `8971384`, `5181dfa`) and `feature/tests` (`2b41728`, `4590267`, `5d6dc3d`) -> `main`
+- Problem I hit: `GET /api/v1/users` returns a plain JSON array rather than `{ users: [...] }`, which initially caused a `TypeError` in `tests/api/auth.api.test.js`, and Jest unit tests needed mocked repositories so Sequelize wouldn't open an unclosed pool handle during pure unit suites.
+- How I solved it: Updated the admin user assertion to read `usersRes.body` directly, kept `afterAll(() => sequelize.close())` on every `supertest` suite, mocked repositories cleanly at the service boundary in `tests/unit/`, and rehearsed `NODE_ENV=production` over `DATABASE_URL` with `create-admin.js`.
+- Decision I made and why: Mocked `./session.service` and all gameplay repositories in unit tests while reserving real SQL transactions for `tests/api/`; the trade-off is maintaining mock shapes across service refactors in exchange for fast, isolated rule assertions at 90.99% overall line coverage.
+- Changes to my design set: none (added middleware, test infrastructure, and `DATABASE_URL` support without changing public API contracts or database tables).
+- What I would explain to a classmate: `cors({ origin: (origin, done) => done(null, !origin || env.corsOrigins.includes(origin)) })` controls browser cross-origin reads without blocking non-browser clients (Postman/Hub) that send no `Origin`, while `X-Hub-Key` protects `/results`.
 
 ## M5 · API documentation and deployment
 

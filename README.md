@@ -159,3 +159,15 @@ A player is considered to have completed the game when they submit an answer for
 | npm run db:reset | Empties the database, rebuilds every table and reloads the seed data |
 | npm run check | Runs the same automatic check that GitHub runs after every push |
 | npx newman run postman/cardclash-week13.postman_collection.json | Runs the full 107-request Week 13 API collection against the running server |
+
+## How to run the tests
+
+Automated tests use Jest and Supertest against a separate `<DB_NAME>_test` PostgreSQL database rebuilt automatically by [tests/setup/global-setup.js](tests/setup/global-setup.js) whenever `NODE_ENV=test` (your development database is never touched).
+
+```powershell
+npm test
+npm run test:coverage
+```
+
+- **Unit tests (`tests/unit/`)**: Use `jest.mock(...)` on repositories so scoring boundaries (`pointsFor`), shared ranks (`rankLeaderboard`), auth/enumeration guards, question rules, and session step checks run in milliseconds without a database.
+- **HTTP integration tests (`tests/api/`)**: Use `supertest` against the Express app and `<DB_NAME>_test`, asserting HTTP statuses and specific `error.code` payloads for auth, question bank, uploads, CORS, sessions, gameplay, and Hub `/results`.
