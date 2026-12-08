@@ -51,5 +51,14 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 ## M5 · API documentation and deployment
 
 ## M6 · The SE1 portfolio and the release
+- Dates worked: Dec 8, 2026 · Time spent: 2 hours
+- Goal: Complete the five as-built SE1 portfolio documents (`technical-spec.md`, `data-dictionary.md`, `api-reference.md`, `user-guide.md`, `se2-handoff.md`), `CHANGELOG.md`, and six architecture/UML/ERD PNG diagrams matching the live codebase.
+- What I built: `package.json` (`docs:dictionary`, `docs:api`), `docs/data-dictionary.md`, `docs/api-reference.md`, `docs/technical-spec.md`, `docs/user-guide.md`, `docs/se2-handoff.md`, `docs/diagrams/*.png`, `CHANGELOG.md`, and `README.md`.
+- Evidence: `feature/portfolio` -> `main` (`76353f6`, `2c686a3`, `cdda4ce`)
+- Problem I hit: Initial PNG renders of `architecture.png`, `activity.png`, and `class.png` had minor label clipping on wide error titles and horizontal dashed lines crossing entity attributes.
+- How I solved it: Wrapped the error header into a two-line block, increased activity box height (`72 px`), widened sequence participant headers (`208 px`), routed service dependency connectors through gutter rails, and visually verified every rendered PNG before committing.
+- Decision I made and why: Generated `docs/data-dictionary.md` directly from PostgreSQL `information_schema` and `docs/api-reference.md` directly from `src/docs/openapi.yaml` instead of transcribing them by hand; the trade-off is running generator scripts after schema/spec updates in exchange for guaranteed sync across migrations, Swagger UI, and docs.
+- Changes to my design set: documented all 20 as-built PostgreSQL tables (including nullable gameplay columns on `answers`, `question_sets.cover_url`, and `questions.position`/`points`) and 26 OpenAPI operations cleanly.
+- What I would explain to a classmate: Generating the API reference from `openapi.yaml` and the data dictionary from PostgreSQL guarantees a single source of truth so controllers, validators, Swagger UI, and handoff docs never drift out of sync.
 
 ## M7 · The Test Report
