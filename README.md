@@ -20,8 +20,8 @@ This is my own build of my group's game concept. Every commit in this repository
 ## Setup
 
 ```
-git clone [repository-url]
-cd [folder-name]
+git clone https://github.com/manriquejericho1-stack/CardClash-API.git
+cd CardClash-API
 npm install
 ```
 
@@ -43,12 +43,15 @@ npm run dev
 | PORT | 3001 | Port the API listens on (the library assigns the final port at deployment) |
 | DB_HOST | 127.0.0.1 | PostgreSQL host |
 | DB_PORT | 5432 | PostgreSQL port |
-| DB_NAME | your_game_slug | Database name: your game slug, with underscores |
+| DB_NAME | card_clash | Database name: game slug with underscores |
 | DB_USER | postgres | Database user |
 | DB_PASSWORD | (your own) | Database password. Never commit this. |
 | HUB_API_KEY | dev-hub-key | Key the Library Game Hub sends to read results. The library gives the real one at deployment. |
+| JWT_SECRET | (64 hex chars) | Secret key used to sign and verify HS256 JWT tokens. |
+| JWT_EXPIRES_IN | 1h | Lifetime of issued login tokens. |
+| CORS_ORIGINS | http://localhost:5173 | Comma-separated allowed browser origins. |
 
-## Endpoints (Hub Contract v1.2)
+## Endpoints (Hub Contract v1.3)
 
 Base URL: `http://localhost:3001/api/v1`
 
@@ -58,9 +61,21 @@ Base URL: `http://localhost:3001/api/v1`
 | GET | /game-info | Slug, name, group, developer, description, player limits, version | 200 |
 | GET | /results | Finished games, every player, and the top 3. Needs the `X-Hub-Key` header. Optional `?since=` | 200 (401 without the key) |
 
+## Week 12 Endpoints (Accounts, Passwords & Admin)
+
+Protected endpoints require `Authorization: Bearer <token>` returned by `POST /auth/login`.
+
+| Method | Path | Who may call it | Purpose | Success |
+|---|---|---|---|---|
+| POST | /auth/register | Public | Register a new `PLAYER` account (ignores client-sent roles) | 201 |
+| POST | /auth/login | Public | Verify credentials and return a JWT bearer token | 200 |
+| GET | /auth/me | Any signed-in user | Read the authenticated user's profile | 200 |
+| GET | /users | `ADMIN` | List all user accounts without password hashes | 200 |
+| PATCH | /users/{id}/role | `ADMIN` | Change another user's role (`PLAYER`, `HOST`, `ADMIN`) | 200 |
+
 ## Week 11 Endpoints (Question Sets)
 
-Send `X-Demo-User: <school_id>` from the demo accounts below when calling Week 11 endpoints in development.
+Send `Authorization: Bearer <token>` when calling protected endpoints.
 
 | Method | Path | Who may call it | Purpose | Success |
 |---|---|---|---|---|
@@ -81,6 +96,8 @@ Send `X-Demo-User: <school_id>` from the demo accounts below when calling Week 1
 | GET | /sessions/{code}/players | Anyone | List player nicknames and scores for a session | 200 |
 
 ## Demo accounts
+
+All seeded accounts share the demo password: `CardClash-2026!`
 
 | School ID | Name | Role | Notes |
 |---|---|---|---|
@@ -128,3 +145,4 @@ A player is considered to have completed the game when their final game result h
 | npm run db:check | Counts the rows in every table |
 | npm run db:reset | Empties the database, rebuilds every table and reloads the seed data |
 | npm run check | Runs the same automatic check that GitHub runs after every push |
+| npx newman run postman/cardclash-week12.postman_collection.json | Runs the full 63-request Week 12 API collection against the running server |

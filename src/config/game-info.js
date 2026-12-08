@@ -1,5 +1,4 @@
-// What the Library Game Hub shows about YOUR game (Hub Contract, rule 1).
-// Lab Step 6: replace every CHANGE_ME value with your own.
+// What the Library Game Hub shows about this build (Hub Contract, rule 1).
 const pkg = require('../../package.json');
 
 module.exports = {

@@ -4,6 +4,15 @@ node_modules/
 # secrets - never commit real passwords
 .env
 
+# test coverage and uploaded media
+coverage/
+uploads/*/*
+!uploads/*/.gitkeep
+
+# check scratch artifacts
+.check-newman.json
+.check-jest/
+
 # editor and OS noise
 .vscode/
 .DS_Store
