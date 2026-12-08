@@ -20,8 +20,8 @@ This is my own build of my group's game concept. Every commit in this repository
 ## Setup
 
 ```
-git clone [repository-url]
-cd [folder-name]
+git clone https://github.com/manriquejericho1-stack/CardClash-API.git
+cd CardClash-API
 npm install
 ```
 
@@ -43,7 +43,7 @@ npm run dev
 | PORT | 3001 | Port the API listens on (the library assigns the final port at deployment) |
 | DB_HOST | 127.0.0.1 | PostgreSQL host |
 | DB_PORT | 5432 | PostgreSQL port |
-| DB_NAME | your_game_slug | Database name: your game slug, with underscores |
+| DB_NAME | card_clash | Database name: game slug with underscores |
 | DB_USER | postgres | Database user |
 | DB_PASSWORD | (your own) | Database password. Never commit this. |
 | HUB_API_KEY | dev-hub-key | Key the Library Game Hub sends to read results. The library gives the real one at deployment. |
@@ -51,7 +51,7 @@ npm run dev
 | JWT_EXPIRES_IN | 1h | Lifetime of issued login tokens. |
 | CORS_ORIGINS | http://localhost:5173 | Comma-separated allowed browser origins. |
 
-## Endpoints (Hub Contract v1.2)
+## Endpoints (Hub Contract v1.3)
 
 Base URL: `http://localhost:3001/api/v1`
 
@@ -145,3 +145,4 @@ A player is considered to have completed the game when their final game result h
 | npm run db:check | Counts the rows in every table |
 | npm run db:reset | Empties the database, rebuilds every table and reloads the seed data |
 | npm run check | Runs the same automatic check that GitHub runs after every push |
+| npx newman run postman/cardclash-week12.postman_collection.json | Runs the full 63-request Week 12 API collection against the running server |
