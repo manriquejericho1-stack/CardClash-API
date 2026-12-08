@@ -8,7 +8,7 @@ module.exports = (sequelize, DataTypes) =>
       type: { type: DataTypes.STRING(50), allowNull: false, defaultValue: 'MULTIPLE_CHOICE' },
       time_limit_sec: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 30 },
       difficulty: { type: DataTypes.STRING(30), allowNull: false, defaultValue: 'MEDIUM' },
-      position: { type: DataTypes.INTEGER, allowNull: false },
+      position: { type: DataTypes.INTEGER, allowNull: true },
       points: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1000 },
     },
     { tableName: 'questions', timestamps: false }

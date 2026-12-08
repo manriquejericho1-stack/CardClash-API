@@ -29,11 +29,6 @@ module.exports = {
       WHERE questions.id = ranked.id
         AND questions.position IS NULL;
     `);
-
-    await queryInterface.changeColumn('questions', 'position', {
-      type: Sequelize.INTEGER,
-      allowNull: false,
-    });
   },
 
   async down(queryInterface) {
