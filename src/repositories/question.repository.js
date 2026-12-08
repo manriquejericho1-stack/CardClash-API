@@ -24,6 +24,17 @@ function findByIdInSet(questionSetId, questionId, transaction) {
   });
 }
 
+function countByQuestionSet(questionSetId) {
+  return Question.count({ where: { question_set_id: questionSetId } });
+}
+
+function findByPositionInSet(questionSetId, position) {
+  return Question.findOne({
+    where: { question_set_id: questionSetId, position },
+    ...WITH_CHOICES,
+  });
+}
+
 function createInTransaction(questionSetId, data) {
   return sequelize.transaction(async (t) => {
     const maxPos =
@@ -128,6 +139,8 @@ function deleteInTransaction(question) {
 module.exports = {
   listByQuestionSet,
   findByIdInSet,
+  countByQuestionSet,
+  findByPositionInSet,
   createInTransaction,
   updateInTransaction,
   deleteInTransaction,

@@ -28,7 +28,35 @@ function toQuestionJson(question) {
   };
 }
 
+function toPlayableChoiceJson(choice) {
+  return {
+    id: choice.id,
+    choice_index: choice.choice_index,
+    choice_text: choice.choice_text,
+  };
+}
+
+function toPlayableQuestionJson(question) {
+  const choices = Array.isArray(question.choices)
+    ? [...question.choices]
+        .sort((a, b) => a.choice_index - b.choice_index)
+        .map(toPlayableChoiceJson)
+    : [];
+
+  return {
+    id: question.id,
+    position: question.position,
+    text: question.text,
+    type: question.type,
+    time_limit_sec: question.time_limit_sec,
+    difficulty: question.difficulty,
+    points: question.points,
+    choices,
+  };
+}
+
 module.exports = {
   toChoiceJson,
   toQuestionJson,
+  toPlayableQuestionJson,
 };

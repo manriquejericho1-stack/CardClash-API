@@ -19,6 +19,10 @@ const QuestionCard = require('./question-card')(sequelize, DataTypes);
 const GameSession = require('./game-session')(sequelize, DataTypes);
 const Seat = require('./seat')(sequelize, DataTypes);
 const Player = require('./player')(sequelize, DataTypes);
+const Answer = require('./answer')(sequelize, DataTypes);
+const Participant = require('./participant')(sequelize, DataTypes);
+const ParticipantMember = require('./participant-member')(sequelize, DataTypes);
+const GameResult = require('./game-result')(sequelize, DataTypes);
 
 User.hasMany(QuestionSet, { foreignKey: 'host_id', as: 'questionSets' });
 QuestionSet.belongsTo(User, { foreignKey: 'host_id', as: 'host' });
@@ -50,6 +54,30 @@ Player.belongsTo(GameSession, { foreignKey: 'session_id', as: 'session' });
 User.hasMany(Player, { foreignKey: 'user_id', as: 'players' });
 Player.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 
+GameSession.hasMany(Answer, { foreignKey: 'session_id', as: 'answers' });
+Answer.belongsTo(GameSession, { foreignKey: 'session_id', as: 'session' });
+
+Player.hasMany(Answer, { foreignKey: 'player_id', as: 'answers' });
+Answer.belongsTo(Player, { foreignKey: 'player_id', as: 'player' });
+
+Question.hasMany(Answer, { foreignKey: 'question_id', as: 'answers' });
+Answer.belongsTo(Question, { foreignKey: 'question_id', as: 'question' });
+
+GameSession.hasMany(Participant, { foreignKey: 'session_id', as: 'participants' });
+Participant.belongsTo(GameSession, { foreignKey: 'session_id', as: 'session' });
+
+Participant.hasMany(ParticipantMember, { foreignKey: 'participant_id', as: 'members' });
+ParticipantMember.belongsTo(Participant, { foreignKey: 'participant_id', as: 'participant' });
+
+Player.hasMany(ParticipantMember, { foreignKey: 'player_id', as: 'participantMembers' });
+ParticipantMember.belongsTo(Player, { foreignKey: 'player_id', as: 'player' });
+
+GameSession.hasMany(GameResult, { foreignKey: 'session_id', as: 'gameResults' });
+GameResult.belongsTo(GameSession, { foreignKey: 'session_id', as: 'session' });
+
+Participant.hasMany(GameResult, { foreignKey: 'participant_id', as: 'gameResults' });
+GameResult.belongsTo(Participant, { foreignKey: 'participant_id', as: 'participant' });
+
 module.exports = {
   sequelize,
   Sequelize,
@@ -62,4 +90,8 @@ module.exports = {
   GameSession,
   Seat,
   Player,
+  Answer,
+  Participant,
+  ParticipantMember,
+  GameResult,
 };

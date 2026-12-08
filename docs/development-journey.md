@@ -27,6 +27,15 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 - What I would explain to a classmate: Allow-listing sort columns (`sortRules(['id', 'title', 'subject', 'created_at'])`) prevents SQL injection and sorting on internal fields because SQL ORDER BY identifiers cannot be bound as `$1` query parameters, while `?q=` search text can be safely bound via `Op.iLike`.
 
 ## M3 · Gameplay
+- Dates worked: Dec 8, 2026 · Time spent: 2 hours
+- Goal: Implement timed live gameplay where hosts advance session questions sequentially, players submit once per question, scores increment atomically inside transactions, and closed games finalize `game_results` for `/results`.
+- What I built: `db/migrations/20261208080000-add-week13-gameplay-columns.js`, `src/models/answer.js`, `src/models/participant.js`, `src/models/participant-member.js`, `src/models/game-result.js`, `src/errors/constraint-map.js`, `src/services/scoring.service.js`, `src/repositories/gameplay.repository.js`, `src/services/session.service.js`, `src/services/gameplay.service.js`, `src/controllers/session.controller.js`, `src/controllers/gameplay.controller.js`, `src/validators/session.validator.js`, `src/routes/session.routes.js`, and `postman/cardclash-week13.postman_collection.json`.
+- Evidence: `feature/gameplay` -> `main` (`51f4ec9`, `408bb15`, `8830507`, `3c8827e`)
+- Problem I hit: CardClash's Week 10 `answers` table had `NOT NULL` constraints on deck-based `card_id` and `participant_id` without a direct `question_id`, and `results.repository.js` checks `game_results.final_status = 'COMPLETED'`, so newly played quick sessions wouldn't appear completed in `/results` without finalizing participants and results on `CLOSED`.
+- How I solved it: Added nullable `question_id` with `UNIQUE (player_id, question_id)` (`uq_answers_player_question` -> `409 ALREADY_ANSWERED`), made `card_id`/`participant_id` nullable on `answers` while leaving the Week 10 seeder untouched, and finalized `players.status` plus `participants`, `participant_members`, and `game_results` in one transaction when closing a session.
+- Decision I made and why: Required a player to answer every question in the session's question set before `CLOSED` to earn `final_status = 'COMPLETED'`; the trade-off is that leaving one question unanswered marks the player `INCOMPLETE`, matching the Hub Contract podium rule cleanly.
+- Changes to my design set: Added `question_started_at` on `game_sessions`, added `question_id` and `uq_answers_player_question` on `answers`, and added `/sessions/:code/question`, `/sessions/:code/answers`, and `/sessions/:code/leaderboard`.
+- What I would explain to a classmate: Speed scoring must use server timestamps (`question_started_at` saved when advancing) and atomic `player.increment()` inside the same database transaction as `Answer.create()` so clients cannot spoof response times and concurrent requests never lose points or bypass the one-answer constraint.
 
 ## M4 · Automated tests and server preparation
 
