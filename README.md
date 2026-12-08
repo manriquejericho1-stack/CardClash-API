@@ -73,17 +73,22 @@ Protected endpoints require `Authorization: Bearer <token>` returned by `POST /a
 | GET | /users | `ADMIN` | List all user accounts without password hashes | 200 |
 | PATCH | /users/{id}/role | `ADMIN` | Change another user's role (`PLAYER`, `HOST`, `ADMIN`) | 200 |
 
-## Week 11 Endpoints (Question Sets)
+## Week 11 & Week 13 Endpoints (Question Bank & Uploads)
 
 Send `Authorization: Bearer <token>` when calling protected endpoints.
 
 | Method | Path | Who may call it | Purpose | Success |
 |---|---|---|---|---|
-| GET | /question-sets | `HOST`, `ADMIN` | List the caller's question sets (or all for `ADMIN`) | 200 |
+| GET | /question-sets | `HOST`, `ADMIN` | List question sets with `?page=`, `?limit=`, `?sort=`, `?order=`, and `?q=` in `{ data, meta }` | 200 |
 | POST | /question-sets | `HOST`, `ADMIN` | Create a question set owned by the caller | 201 |
-| GET | /question-sets/{id} | `HOST` (owner or public), `ADMIN` | Read one question set | 200 |
-| PATCH | /question-sets/{id} | `HOST` (owner), `ADMIN` | Update fields on a question set | 200 |
+| GET | /question-sets/{id} | `HOST` (owner or public), `ADMIN` | Read one question set (`?include=questions` eager-loads questions and choices) | 200 |
+| PATCH | /question-sets/{id} | `HOST` (owner), `ADMIN` | Update fields on an unused question set (`409` if used in a game) | 200 |
 | DELETE | /question-sets/{id} | `HOST` (owner), `ADMIN` | Delete an unused question set | 204 |
+| PUT | /question-sets/{id}/cover | `HOST` (owner), `ADMIN` | Upload a PNG or JPEG cover image (`<= 1 MB`) served under `/uploads/covers/` | 200 |
+| GET | /question-sets/{id}/questions | `HOST` (owner or public), `ADMIN` | List ordered questions and choices for a question set | 200 |
+| POST | /question-sets/{id}/questions | `HOST` (owner), `ADMIN` | Create a question and choices inside a transaction (`409` if set used) | 201 |
+| PATCH | /question-sets/{id}/questions/{questionId} | `HOST` (owner), `ADMIN` | Update a question and optionally replace choices inside a transaction | 200 |
+| DELETE | /question-sets/{id}/questions/{questionId} | `HOST` (owner), `ADMIN` | Remove a question and re-number remaining positions inside a transaction | 204 |
 
 ## Week 11 Endpoints (Sessions & Players)
 
@@ -145,4 +150,4 @@ A player is considered to have completed the game when their final game result h
 | npm run db:check | Counts the rows in every table |
 | npm run db:reset | Empties the database, rebuilds every table and reloads the seed data |
 | npm run check | Runs the same automatic check that GitHub runs after every push |
-| npx newman run postman/cardclash-week12.postman_collection.json | Runs the full 63-request Week 12 API collection against the running server |
+| npx newman run postman/cardclash-week13.postman_collection.json | Runs the full 83-request Week 13 M2 API collection against the running server |
