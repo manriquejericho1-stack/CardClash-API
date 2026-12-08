@@ -11,11 +11,40 @@ const sequelize = new Sequelize(
   dbConfig
 );
 
-// Week 11: load your models here, one line each, then add their associations.
-// Example:
-//   const User = require('./user')(sequelize, DataTypes);
-//   const Player = require('./player')(sequelize, DataTypes);
-//   User.hasMany(Player, { foreignKey: 'user_id' });
-//   Player.belongsTo(User, { foreignKey: 'user_id' });
+const User = require('./user')(sequelize, DataTypes);
+const QuestionSet = require('./question-set')(sequelize, DataTypes);
+const GameSession = require('./game-session')(sequelize, DataTypes);
+const Seat = require('./seat')(sequelize, DataTypes);
+const Player = require('./player')(sequelize, DataTypes);
 
-module.exports = { sequelize, Sequelize, DataTypes };
+User.hasMany(QuestionSet, { foreignKey: 'host_id', as: 'questionSets' });
+QuestionSet.belongsTo(User, { foreignKey: 'host_id', as: 'host' });
+
+QuestionSet.hasMany(GameSession, { foreignKey: 'question_set_id', as: 'sessions' });
+GameSession.belongsTo(QuestionSet, { foreignKey: 'question_set_id', as: 'questionSet' });
+
+User.hasMany(GameSession, { foreignKey: 'host_id', as: 'hostedSessions' });
+GameSession.belongsTo(User, { foreignKey: 'host_id', as: 'host' });
+
+GameSession.hasMany(Seat, { foreignKey: 'game', as: 'seats' });
+Seat.belongsTo(GameSession, { foreignKey: 'game', as: 'session' });
+
+User.hasMany(Seat, { foreignKey: 'user_id', as: 'seats' });
+Seat.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+
+GameSession.hasMany(Player, { foreignKey: 'session_id', as: 'players' });
+Player.belongsTo(GameSession, { foreignKey: 'session_id', as: 'session' });
+
+User.hasMany(Player, { foreignKey: 'user_id', as: 'players' });
+Player.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+
+module.exports = {
+  sequelize,
+  Sequelize,
+  DataTypes,
+  User,
+  QuestionSet,
+  GameSession,
+  Seat,
+  Player,
+};

@@ -3,8 +3,8 @@
 Backend API for **CardClash**, a tournament game for the SorSU Bulan Campus library.
 CS 313 Software Engineering 1, A.Y. 2026-2027.
 
-- Developer: Jericho Manrique (manriquejericho1-stack), BSCS [3-2]
-- Group and game concept: [Group2 - CardClash]
+- Developer: Jericho Manrique (manriquejericho1-stack), BSCS 3-2
+- Group and game concept: Group 2 - CardClash
 
 This is my own build of my group's game concept. Every commit in this repository was made by me, with Git, on my own computer or in my own Codespace.
 
@@ -57,6 +57,29 @@ Base URL: `http://localhost:3001/api/v1`
 | GET | /health | Is the API up and can it reach the database? | 200 (503 when the database is down) |
 | GET | /game-info | Slug, name, group, developer, description, player limits, version | 200 |
 | GET | /results | Finished games, every player, and the top 3. Needs the `X-Hub-Key` header. Optional `?since=` | 200 (401 without the key) |
+
+## Week 11 Endpoints (Question Sets)
+
+Send `X-Demo-User: <school_id>` from the demo accounts below when calling Week 11 endpoints in development.
+
+| Method | Path | Who may call it | Purpose | Success |
+|---|---|---|---|---|
+| GET | /question-sets | `HOST`, `ADMIN` | List the caller's question sets (or all for `ADMIN`) | 200 |
+| POST | /question-sets | `HOST`, `ADMIN` | Create a question set owned by the caller | 201 |
+| GET | /question-sets/{id} | `HOST` (owner or public), `ADMIN` | Read one question set | 200 |
+| PATCH | /question-sets/{id} | `HOST` (owner), `ADMIN` | Update fields on a question set | 200 |
+| DELETE | /question-sets/{id} | `HOST` (owner), `ADMIN` | Delete an unused question set | 204 |
+
+## Demo accounts
+
+| School ID | Name | Role | Notes |
+|---|---|---|---|
+| `20990001` – `20990004` | Demo Player One – Four | `PLAYER` | Participated in seeded finished game `418263` |
+| `20990005` | Demo Host | `HOST` | Owns seeded question set `1` and game `418263` |
+| `20990006` | Demo Host Two | `HOST` | Second host for ownership checks (`403`) |
+| `20990007` | Demo Admin | `ADMIN` | Admin account |
+| `20990008` | Demo Player Five | `PLAYER` | Free player account |
+| `20990009` | Demo Player Six | `PLAYER` | Second free player account |
 
 ## What "completed" means in my game
 

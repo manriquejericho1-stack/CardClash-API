@@ -1,0 +1,577 @@
+{
+  "info": {
+    "name": "CardClash API - Week 11",
+    "description": "Week 11 verification collection for CardClash API covering Module 1 (question-sets CRUD) and validation/error handling.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001/api/v1" },
+    { "key": "host", "value": "20990005" },
+    { "key": "otherHost", "value": "20990006" },
+    { "key": "admin", "value": "20990007" },
+    { "key": "player", "value": "20990008" },
+    { "key": "otherPlayer", "value": "20990009" },
+    { "key": "setId", "value": "" },
+    { "key": "extraSetId", "value": "" },
+    { "key": "sessionCode", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Question Sets (Module 1)",
+      "item": [
+        {
+          "name": "01. Create question set (valid host -> 201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('returns created question set fields', function () {",
+                  "  pm.expect(body.id).to.be.a('number');",
+                  "  pm.expect(body.title).to.eql('Data Structures Deck');",
+                  "  pm.expect(body.subject).to.eql('Computer Science');",
+                  "  pm.expect(body.is_public).to.eql(false);",
+                  "});",
+                  "pm.collectionVariables.set('setId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Demo-User", "value": "{{host}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Data Structures Deck\",\n  \"description\": \"Core stack and queue quiz cards\",\n  \"subject\": \"Computer Science\",\n  \"grade_level\": \"College\",\n  \"is_public\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/question-sets",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets"]
+            }
+          }
+        },
+        {
+          "name": "02. Create ignores client-sent host_id (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('ignores host_id 999 from client body', function () {",
+                  "  pm.expect(body.host_id).to.not.eql(999);",
+                  "});",
+                  "pm.collectionVariables.set('extraSetId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Demo-User", "value": "{{host}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Algorithms Deck\",\n  \"subject\": \"Computer Science\",\n  \"host_id\": 999\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/question-sets",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets"]
+            }
+          }
+        },
+        {
+          "name": "03. Create fails with invalid fields (400 VALIDATION_FAILED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('returns VALIDATION_FAILED with field details', function () {",
+                  "  pm.expect(body.error.code).to.eql('VALIDATION_FAILED');",
+                  "  pm.expect(body.error.details).to.be.an('array').with.lengthOf(3);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Demo-User", "value": "{{host}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"ab\",\n  \"subject\": \"S\",\n  \"is_public\": \"yes\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/question-sets",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets"]
+            }
+          }
+        },
+        {
+          "name": "04. Create fails with malformed JSON (400 INVALID_JSON)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('returns INVALID_JSON', function () {",
+                  "  pm.expect(pm.response.json().error.code).to.eql('INVALID_JSON');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Demo-User", "value": "{{host}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"title\": \"Broken JSON\""
+            },
+            "url": {
+              "raw": "{{baseUrl}}/question-sets",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets"]
+            }
+          }
+        },
+        {
+          "name": "05. List fails without X-Demo-User (401 AUTH_REQUIRED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test('returns AUTH_REQUIRED', function () {",
+                  "  pm.expect(pm.response.json().error.code).to.eql('AUTH_REQUIRED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets"]
+            }
+          }
+        },
+        {
+          "name": "06. List fails for player role (403 FORBIDDEN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test('returns FORBIDDEN', function () {",
+                  "  pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{player}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets"]
+            }
+          }
+        },
+        {
+          "name": "07. List host question sets (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('returns array including created set', function () {",
+                  "  const list = pm.response.json();",
+                  "  const targetId = Number(pm.collectionVariables.get('setId'));",
+                  "  pm.expect(list).to.be.an('array');",
+                  "  pm.expect(list.some((item) => item.id === targetId)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{host}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets"]
+            }
+          }
+        },
+        {
+          "name": "08. Read one question set (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('returns requested question set', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('setId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{host}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{setId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets", "{{setId}}"]
+            }
+          }
+        },
+        {
+          "name": "09. Read missing question set (404 QUESTION_SET_NOT_FOUND)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('returns QUESTION_SET_NOT_FOUND', function () {",
+                  "  pm.expect(pm.response.json().error.code).to.eql('QUESTION_SET_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{host}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/999999",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets", "999999"]
+            }
+          }
+        },
+        {
+          "name": "10. Read non-numeric id fails (400 VALIDATION_FAILED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('returns VALIDATION_FAILED', function () {",
+                  "  pm.expect(pm.response.json().error.code).to.eql('VALIDATION_FAILED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{host}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/abc",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets", "abc"]
+            }
+          }
+        },
+        {
+          "name": "11. Update own question set (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('updates requested fields only', function () {",
+                  "  pm.expect(body.title).to.eql('Data Structures Deck v2');",
+                  "  pm.expect(body.is_public).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Demo-User", "value": "{{host}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Data Structures Deck v2\",\n  \"is_public\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{setId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets", "{{setId}}"]
+            }
+          }
+        },
+        {
+          "name": "12. Update another host's set fails (403 FORBIDDEN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test('returns FORBIDDEN', function () {",
+                  "  pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Demo-User", "value": "{{otherHost}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Unauthorized Edit\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{setId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets", "{{setId}}"]
+            }
+          }
+        },
+        {
+          "name": "13. Update with empty body fails (400 VALIDATION_FAILED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('returns VALIDATION_FAILED', function () {",
+                  "  pm.expect(pm.response.json().error.code).to.eql('VALIDATION_FAILED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Demo-User", "value": "{{host}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{setId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets", "{{setId}}"]
+            }
+          }
+        },
+        {
+          "name": "14. Delete set used in a game fails (409 QUESTION_SET_IN_USE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test('returns QUESTION_SET_IN_USE', function () {",
+                  "  pm.expect(pm.response.json().error.code).to.eql('QUESTION_SET_IN_USE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{host}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets", "1"]
+            }
+          }
+        },
+        {
+          "name": "15. Delete own question set (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{host}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{setId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets", "{{setId}}"]
+            }
+          }
+        },
+        {
+          "name": "16. Read deleted question set returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('returns QUESTION_SET_NOT_FOUND', function () {",
+                  "  pm.expect(pm.response.json().error.code).to.eql('QUESTION_SET_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{host}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{setId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets", "{{setId}}"]
+            }
+          }
+        },
+        {
+          "name": "17. Cleanup extra test question set (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "X-Demo-User", "value": "{{host}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{extraSetId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["question-sets", "{{extraSetId}}"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
