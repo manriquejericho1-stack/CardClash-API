@@ -47,6 +47,9 @@ npm run dev
 | DB_USER | postgres | Database user |
 | DB_PASSWORD | (your own) | Database password. Never commit this. |
 | HUB_API_KEY | dev-hub-key | Key the Library Game Hub sends to read results. The library gives the real one at deployment. |
+| JWT_SECRET | (64 hex chars) | Secret key used to sign and verify HS256 JWT tokens. |
+| JWT_EXPIRES_IN | 1h | Lifetime of issued login tokens. |
+| CORS_ORIGINS | http://localhost:5173 | Comma-separated allowed browser origins. |
 
 ## Endpoints (Hub Contract v1.2)
 
@@ -58,9 +61,21 @@ Base URL: `http://localhost:3001/api/v1`
 | GET | /game-info | Slug, name, group, developer, description, player limits, version | 200 |
 | GET | /results | Finished games, every player, and the top 3. Needs the `X-Hub-Key` header. Optional `?since=` | 200 (401 without the key) |
 
+## Week 12 Endpoints (Accounts, Passwords & Admin)
+
+Protected endpoints require `Authorization: Bearer <token>` returned by `POST /auth/login`.
+
+| Method | Path | Who may call it | Purpose | Success |
+|---|---|---|---|---|
+| POST | /auth/register | Public | Register a new `PLAYER` account (ignores client-sent roles) | 201 |
+| POST | /auth/login | Public | Verify credentials and return a JWT bearer token | 200 |
+| GET | /auth/me | Any signed-in user | Read the authenticated user's profile | 200 |
+| GET | /users | `ADMIN` | List all user accounts without password hashes | 200 |
+| PATCH | /users/{id}/role | `ADMIN` | Change another user's role (`PLAYER`, `HOST`, `ADMIN`) | 200 |
+
 ## Week 11 Endpoints (Question Sets)
 
-Send `X-Demo-User: <school_id>` from the demo accounts below when calling Week 11 endpoints in development.
+Send `Authorization: Bearer <token>` when calling protected endpoints.
 
 | Method | Path | Who may call it | Purpose | Success |
 |---|---|---|---|---|
@@ -81,6 +96,8 @@ Send `X-Demo-User: <school_id>` from the demo accounts below when calling Week 1
 | GET | /sessions/{code}/players | Anyone | List player nicknames and scores for a session | 200 |
 
 ## Demo accounts
+
+All seeded accounts share the demo password: `CardClash-2026!`
 
 | School ID | Name | Role | Notes |
 |---|---|---|---|

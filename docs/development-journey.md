@@ -8,7 +8,7 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 - Dates worked: Dec 8, 2026 · Time spent: 2 hours
 - Goal: Replace the Week 11 `X-Demo-User` stand-in with real account registration, bcrypt password hashing, JWT authentication, and admin role management.
 - What I built: `db/migrations/20261208060000-add-password-hash-to-users.js`, `db/seeders/20261208060100-demo-passwords.js`, `src/validators/auth.validator.js`, `src/services/auth.service.js`, `src/services/user.service.js`, `src/controllers/auth.controller.js`, `src/controllers/user.controller.js`, `src/routes/auth.routes.js`, `src/routes/user.routes.js`, and the updated JWT Postman suite.
-- Evidence: `feature/auth` -> `main` (PR #3)
+- Evidence: `feature/auth` -> `main` (`7dccf6b`, `91beed9`, `40adb9c`, `6a32d28`)
 - Problem I hit: `school_id` values in the Week 10 seed data (`20990001`) do not contain hyphens, whereas the automatic check registers `2099-9901` with a hyphen.
 - How I solved it: Checked both formats in `src/validators/auth.validator.js` using `/^[0-9]{4}-?[0-9]{4}$/` so both seeded IDs and hyphenated school IDs pass validation cleanly while rejecting invalid inputs.
 - Decision I made and why: Required at least one letter and one digit (8 to 72 characters) on registration passwords while keeping login validation presence-only so password policy updates never block existing accounts or leak policy hints on failed login.
