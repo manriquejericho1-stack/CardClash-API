@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "CardClash API - Week 12",
-    "description": "Week 12 verification collection for CardClash API covering JWT authentication, admin role management, question sets, sessions, players, and Hub results.",
+    "name": "CardClash API - Week 13 (M2)",
+    "description": "Week 13 M2 verification collection for CardClash API covering JWT auth, question set pagination/search/include, nested questions CRUD, cover uploads, sessions, players, and Hub results.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -71,6 +71,22 @@
     },
     {
       "key": "player1Id",
+      "value": ""
+    },
+    {
+      "key": "bankSetId",
+      "value": ""
+    },
+    {
+      "key": "bankQuestion1Id",
+      "value": ""
+    },
+    {
+      "key": "bankQuestion2Id",
+      "value": ""
+    },
+    {
+      "key": "coverUrl",
       "value": ""
     }
   ],
@@ -1197,11 +1213,13 @@
                   "pm.test('status is 200', function () {",
                   "  pm.response.to.have.status(200);",
                   "});",
-                  "pm.test('returns array including created set', function () {",
-                  "  const list = pm.response.json();",
+                  "pm.test('returns paginated envelope including created set', function () {",
+                  "  const body = pm.response.json();",
                   "  const targetId = Number(pm.collectionVariables.get('setId'));",
-                  "  pm.expect(list).to.be.an('array');",
-                  "  pm.expect(list.some((item) => item.id === targetId)).to.eql(true);",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.meta).to.be.an('object');",
+                  "  pm.expect(body.meta.page).to.eql(1);",
+                  "  pm.expect(body.data.some((item) => item.id === targetId)).to.eql(true);",
                   "});"
                 ]
               }
@@ -1623,6 +1641,890 @@
               "path": [
                 "question-sets",
                 "{{extraSetId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2B. Question Bank (Week 13 M2)",
+      "item": [
+        {
+          "name": "01. Create question bank set (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('saves bankSetId and includes cover_url null', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.cover_url).to.eql(null);",
+                  "  pm.collectionVariables.set('bankSetId', body.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Algorithm Bank Set\",\n  \"description\": \"Question bank test set for pagination and nested CRUD.\",\n  \"subject\": \"Algorithms\",\n  \"grade_level\": \"College\",\n  \"is_public\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "02. List question sets with pagination and sorting (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('returns bounded page and meta counts', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.data.length).to.be.at.most(2);",
+                  "  pm.expect(body.meta.page).to.eql(1);",
+                  "  pm.expect(body.meta.limit).to.eql(2);",
+                  "  pm.expect(body.meta.total).to.be.a('number');",
+                  "  pm.expect(body.meta.pages).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets?page=1&limit=2&sort=title&order=asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "2"
+                },
+                {
+                  "key": "sort",
+                  "value": "title"
+                },
+                {
+                  "key": "order",
+                  "value": "asc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "03. Search question sets with no matches returns empty list (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('returns empty data array with total 0', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.eql([]);",
+                  "  pm.expect(body.meta.total).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets?q=zzzz-no-match-9999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "zzzz-no-match-9999"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "04. List question sets with bad sort fails (400 VALIDATION_FAILED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('returns VALIDATION_FAILED', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_FAILED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets?sort=password_hash",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "password_hash"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "05. Upload wrong file type fails (400 INVALID_FILE_TYPE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('returns INVALID_FILE_TYPE', function () { pm.expect(pm.response.json().error.code).to.eql('INVALID_FILE_TYPE'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "cover",
+                  "type": "file",
+                  "src": "postman/fixtures/not-a-picture.txt"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{bankSetId}}/cover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets",
+                "{{bankSetId}}",
+                "cover"
+              ]
+            }
+          }
+        },
+        {
+          "name": "06. Upload oversized image fails (413 FILE_TOO_LARGE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 413', function () { pm.response.to.have.status(413); });",
+                  "pm.test('returns FILE_TOO_LARGE', function () { pm.expect(pm.response.json().error.code).to.eql('FILE_TOO_LARGE'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "cover",
+                  "type": "file",
+                  "src": "postman/fixtures/too-big.png"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{bankSetId}}/cover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets",
+                "{{bankSetId}}",
+                "cover"
+              ]
+            }
+          }
+        },
+        {
+          "name": "07. Upload valid PNG cover succeeds (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('stores server-chosen cover_url', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.cover_url).to.match(/^\\/uploads\\/covers\\/set-\\d+-.+\\.png$/);",
+                  "  pm.collectionVariables.set('coverUrl', body.cover_url);",
+                  "  pm.collectionVariables.set('coverFilename', body.cover_url.split('/').pop());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "cover",
+                  "type": "file",
+                  "src": "postman/fixtures/cover.png"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{bankSetId}}/cover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets",
+                "{{bankSetId}}",
+                "cover"
+              ]
+            }
+          }
+        },
+        {
+          "name": "08. Static /uploads serves uploaded cover picture (200)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.variables.get('baseUrl') || 'http://localhost:3001/api/v1';",
+                  "const origin = base.replace(/\\/api\\/v1\\/?$/, '');",
+                  "pm.collectionVariables.set('serverOrigin', origin);",
+                  "pm.variables.set('serverOrigin', origin);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('serves PNG image', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('image/png'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{serverOrigin}}/uploads/covers/{{coverFilename}}",
+              "host": [
+                "{{serverOrigin}}"
+              ],
+              "path": [
+                "uploads",
+                "covers",
+                "{{coverFilename}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "09. Player cannot add question (403 FORBIDDEN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('returns FORBIDDEN', function () { pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{bankSetId}}/questions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets",
+                "{{bankSetId}}",
+                "questions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Unauthorized question attempt\",\n  \"choices\": [\n    {\n      \"choice_text\": \"A\",\n      \"is_correct\": true\n    },\n    {\n      \"choice_text\": \"B\",\n      \"is_correct\": false\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "10. Other host cannot add question (403 FORBIDDEN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('returns FORBIDDEN', function () { pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherHostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{bankSetId}}/questions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets",
+                "{{bankSetId}}",
+                "questions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Cross-host write attempt\",\n  \"choices\": [\n    {\n      \"choice_text\": \"A\",\n      \"is_correct\": true\n    },\n    {\n      \"choice_text\": \"B\",\n      \"is_correct\": false\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "11. Add question with two correct choices fails (400 VALIDATION_FAILED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('returns VALIDATION_FAILED', function () { pm.expect(pm.response.json().error.code).to.eql('VALIDATION_FAILED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{bankSetId}}/questions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets",
+                "{{bankSetId}}",
+                "questions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Two correct answers test\",\n  \"choices\": [\n    {\n      \"choice_text\": \"Option 1\",\n      \"is_correct\": true\n    },\n    {\n      \"choice_text\": \"Option 2\",\n      \"is_correct\": true\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "12. Create question #1 in bank set (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('assigns position 1 and saves question id', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.position).to.eql(1);",
+                  "  pm.expect(body.choices.length).to.eql(3);",
+                  "  pm.collectionVariables.set('bankQuestion1Id', body.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{bankSetId}}/questions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets",
+                "{{bankSetId}}",
+                "questions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"What is the time complexity of binary search?\",\n  \"time_limit_sec\": 20,\n  \"difficulty\": \"MEDIUM\",\n  \"points\": 1000,\n  \"choices\": [\n    {\n      \"choice_text\": \"O(n)\",\n      \"is_correct\": false\n    },\n    {\n      \"choice_text\": \"O(log n)\",\n      \"is_correct\": true\n    },\n    {\n      \"choice_text\": \"O(n^2)\",\n      \"is_correct\": false\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "13. Create question #2 in bank set (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('assigns position 2 and saves question id', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.position).to.eql(2);",
+                  "  pm.collectionVariables.set('bankQuestion2Id', body.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{bankSetId}}/questions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets",
+                "{{bankSetId}}",
+                "questions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Which HTTP status indicates a newly created resource?\",\n  \"time_limit_sec\": 20,\n  \"difficulty\": \"EASY\",\n  \"points\": 1000,\n  \"choices\": [\n    {\n      \"choice_text\": \"200 OK\",\n      \"is_correct\": false\n    },\n    {\n      \"choice_text\": \"201 Created\",\n      \"is_correct\": true\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "14. List nested questions in bank set (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('returns 2 ordered questions with choices', function () {",
+                  "  const list = pm.response.json();",
+                  "  pm.expect(list).to.be.an('array');",
+                  "  pm.expect(list.length).to.eql(2);",
+                  "  pm.expect(list[0].position).to.eql(1);",
+                  "  pm.expect(list[1].position).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{bankSetId}}/questions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets",
+                "{{bankSetId}}",
+                "questions"
+              ]
+            }
+          }
+        },
+        {
+          "name": "15. Read question set with ?include=questions (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('includes eager-loaded questions and choices', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.questions).to.be.an('array');",
+                  "  pm.expect(body.questions.length).to.eql(2);",
+                  "  pm.expect(body.questions[0].choices).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{bankSetId}}?include=questions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets",
+                "{{bankSetId}}"
+              ],
+              "query": [
+                {
+                  "key": "include",
+                  "value": "questions"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "16. Update question #1 text and time limit (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('applies updated question fields', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.time_limit_sec).to.eql(25);",
+                  "  pm.expect(body.text).to.include('worst-case');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{bankSetId}}/questions/{{bankQuestion1Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets",
+                "{{bankSetId}}",
+                "questions",
+                "{{bankQuestion1Id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"What is the worst-case time complexity of binary search?\",\n  \"time_limit_sec\": 25\n}"
+            }
+          }
+        },
+        {
+          "name": "17. Delete question #2 from bank set (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{bankSetId}}/questions/{{bankQuestion2Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets",
+                "{{bankSetId}}",
+                "questions",
+                "{{bankQuestion2Id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "18. Edit question set used in game fails (409 QUESTION_SET_IN_USE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('returns QUESTION_SET_IN_USE', function () { pm.expect(pm.response.json().error.code).to.eql('QUESTION_SET_IN_USE'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets",
+                "1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Attempt To Mutate Seeded Set\"\n}"
+            }
+          }
+        },
+        {
+          "name": "19. Add question to set used in game fails (409 QUESTION_SET_IN_USE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('returns QUESTION_SET_IN_USE', function () { pm.expect(pm.response.json().error.code).to.eql('QUESTION_SET_IN_USE'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/1/questions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets",
+                "1",
+                "questions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Cannot add to frozen set\",\n  \"choices\": [\n    {\n      \"choice_text\": \"Yes\",\n      \"is_correct\": true\n    },\n    {\n      \"choice_text\": \"No\",\n      \"is_correct\": false\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "20. Cleanup bankSetId after question bank tests (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/question-sets/{{bankSetId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "question-sets",
+                "{{bankSetId}}"
               ]
             }
           }
