@@ -70,6 +70,16 @@ Send `X-Demo-User: <school_id>` from the demo accounts below when calling Week 1
 | PATCH | /question-sets/{id} | `HOST` (owner), `ADMIN` | Update fields on a question set | 200 |
 | DELETE | /question-sets/{id} | `HOST` (owner), `ADMIN` | Delete an unused question set | 204 |
 
+## Week 11 Endpoints (Sessions & Players)
+
+| Method | Path | Who may call it | Purpose | Success |
+|---|---|---|---|---|
+| POST | /sessions | `HOST`, `ADMIN` | Start a new session lobby with a server-generated 6-digit code | 201 |
+| GET | /sessions/{code} | Anyone | Read session details by 6-digit join code | 200 |
+| PATCH | /sessions/{code} | `HOST` (owner), `ADMIN` | Transition session status (`RUNNING` or `CLOSED`) | 200 |
+| POST | /sessions/{code}/players | Any signed-in user | Join a lobby (`201`) or rejoin existing seat (`200`) | 201 / 200 |
+| GET | /sessions/{code}/players | Anyone | List player nicknames and scores for a session | 200 |
+
 ## Demo accounts
 
 | School ID | Name | Role | Notes |
