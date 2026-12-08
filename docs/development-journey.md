@@ -49,6 +49,15 @@ One entry per milestone, written the week you did it. Newest at the bottom.
 - What I would explain to a classmate: `cors({ origin: (origin, done) => done(null, !origin || env.corsOrigins.includes(origin)) })` controls browser cross-origin reads without blocking non-browser clients (Postman/Hub) that send no `Origin`, while `X-Hub-Key` protects `/results`.
 
 ## M5 · API documentation and deployment
+- Dates worked: Dec 8, 2026 · Time spent: 2 hours
+- Goal: Document all 26 operations in OpenAPI 3 / Swagger UI, deploy the API and PostgreSQL database cleanly to Render via Blueprint, and connect the live deployment URL and check badge in `README.md`.
+- What I built: `src/routes/docs.routes.js`, `src/docs/openapi.yaml`, `src/routes/index.js`, `tests/api/docs.api.test.js`, `README.md` (`Live API`, workflow check badge, `/docs/` links, and `Deploying to Render`), `docs/technical-spec.md`, and `docs/user-guide.md`.
+- Evidence: `feature/api-docs` (`#9`: `f365d34`, `ed66710`, `c3bb737`) and `feature/deploy` -> `main` (`0176391`)
+- Problem I hit: On initial Render deployment (`dep-dcc1qke7bikc738ur2t0`), `npm run start:render` failed at boot with `Missing required .env keys: HUB_API_KEY, CORS_ORIGINS` because Blueprint keys marked `sync: false` are not pre-populated until supplied in the dashboard.
+- How I solved it: Mounted `docs.routes.js` before `currentUser` in `src/routes/index.js` so `/openapi.json` and `/docs/` stay public, documented all 26 operations in `src/docs/openapi.yaml`, added `HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID`, and `ADMIN_PASSWORD` in Render's **Environment** tab, verified live `/api/v1/health` (`"database": "up"`) and `/api/v1/game-info`, and added `Live API: https://cardclash-api-manrique.onrender.com/api/v1` to `README.md`.
+- Decision I made and why: Configured `servers: [{ url: /api/v1 }]` in `src/docs/openapi.yaml` instead of hardcoding localhost; the trade-off is resolving requests relative to the active host, which lets Swagger UI **Try it out** succeed both locally (`localhost:3001`) and live on Render without cross-origin mismatches.
+- Changes to my design set: none (documented existing 26 endpoints and schemas and added `GET /api/v1/openapi.json` and `GET /api/v1/docs/`).
+- What I would explain to a classmate: `render.yaml` marks `HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID`, and `ADMIN_PASSWORD` as `sync: false` so secrets stay out of Git, while `npm run start:render` migrates the schema and runs `scripts/create-admin.js` without loading demo seeders whose password is published in `README.md`.
 
 ## M6 · The SE1 portfolio and the release
 - Dates worked: Dec 8, 2026 · Time spent: 2 hours
