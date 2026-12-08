@@ -37,6 +37,17 @@ function listBySession(sessionId) {
   });
 }
 
+function leaderboardBySession(sessionId, limit = 10) {
+  return Player.findAll({
+    where: { session_id: sessionId },
+    order: [
+      ['score', 'DESC'],
+      ['id', 'ASC'],
+    ],
+    limit,
+  });
+}
+
 function countBySession(sessionId) {
   return Player.count({ where: { session_id: sessionId } });
 }
@@ -79,6 +90,7 @@ module.exports = {
   findPhysicalSeat,
   findRunningSeatElsewhere,
   listBySession,
+  leaderboardBySession,
   countBySession,
   markSeen,
   createWithSeat,
