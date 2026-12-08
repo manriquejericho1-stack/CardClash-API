@@ -1,10 +1,15 @@
 # CardClash API
 
+[![CS 313 check](https://github.com/manriquejericho1-stack/CardClash-API/actions/workflows/check.yml/badge.svg)](https://github.com/manriquejericho1-stack/CardClash-API/actions/workflows/check.yml)
+
 Backend API for **CardClash**, a tournament game for the SorSU Bulan Campus library.
 CS 313 Software Engineering 1, A.Y. 2026-2027.
 
+Live API: https://cardclash-api-manrique.onrender.com/api/v1
+
 - Developer: Jericho Manrique (manriquejericho1-stack), BSCS 3-2
 - Group and game concept: Group 2 - CardClash
+- Interactive API docs (Swagger UI): [Live Docs](https://cardclash-api-manrique.onrender.com/api/v1/docs/) · [Local Docs](http://localhost:3001/api/v1/docs/) (`GET /api/v1/openapi.json`)
 
 This is my own build of my group's game concept. Every commit in this repository was made by me, with Git, on my own computer or in my own Codespace.
 
@@ -172,9 +177,26 @@ npm run test:coverage
 - **Unit tests (`tests/unit/`)**: Use `jest.mock(...)` on repositories so scoring boundaries (`pointsFor`), shared ranks (`rankLeaderboard`), auth/enumeration guards, question rules, and session step checks run in milliseconds without a database.
 - **HTTP integration tests (`tests/api/`)**: Use `supertest` against the Express app and `<DB_NAME>_test`, asserting HTTP statuses and specific `error.code` payloads for auth, question bank, uploads, CORS, sessions, gameplay, and Hub `/results`.
 
+## Deploying to Render
+
+The repository includes [render.yaml](render.yaml), a Render Blueprint defining the `cardclash-api-manrique` Node web service and `cardclash-db-manrique` free PostgreSQL database (`card_clash`, Singapore region).
+
+1. In Render, choose **New → Blueprint** and select this repository.
+2. In the web service's **Environment** tab, configure the four `sync: false` secrets/settings (never committed to Git or `render.yaml`):
+   - `HUB_API_KEY`: Shared secret sent by the Library Game Hub in `X-Hub-Key`.
+   - `CORS_ORIGINS`: Comma-separated allowed browser origins (never `*`).
+   - `ADMIN_SCHOOL_ID` and `ADMIN_PASSWORD` (minimum `12` characters): Used on boot by [scripts/create-admin.js](scripts/create-admin.js) to provision the initial `ADMIN` account.
+   - `DATABASE_URL` (from `cardclash-db-manrique`), `JWT_SECRET` (auto-generated), `NODE_ENV=production`, and `JWT_EXPIRES_IN=1h` are injected automatically by `render.yaml`.
+3. Render builds with `npm ci` and starts via `npm run start:render`:
+   `sequelize-cli db:migrate && node scripts/create-admin.js && node src/server.js`
+   (Demo seeders are never run in production.)
+4. Verify deployment health via `GET https://cardclash-api-manrique.onrender.com/api/v1/health` (`"database": "up"`) and explore routes in [Swagger UI](https://cardclash-api-manrique.onrender.com/api/v1/docs/).
+
+> **Free-tier limits**: Render's free web service sleeps after ~15 minutes of inactivity (~50–60 s cold start on the next request), container uploads under `/uploads/covers/` are ephemeral across restarts, and the free PostgreSQL database expires 30 days after provisioning.
+
 ## SE1 Portfolio & Documentation
 
-- Interactive Swagger UI: `/api/v1/docs/` (OpenAPI 3.0.3 JSON at `/api/v1/openapi.json`)
+- Interactive Swagger UI: [Live](https://cardclash-api-manrique.onrender.com/api/v1/docs/) · [Local](http://localhost:3001/api/v1/docs/) (OpenAPI 3.0.3 JSON at `/api/v1/openapi.json`)
 - [Technical specification](docs/technical-spec.md)
 - [Data dictionary (all 20 tables)](docs/data-dictionary.md) (`npm run docs:dictionary`)
 - [Generated API reference (26 operations)](docs/api-reference.md) (`npm run docs:api`)

@@ -1,6 +1,6 @@
 # User guide: CardClash API
 
-How each user role interacts with the CardClash API. Planned Render base URL once deployed: `https://cardclash-api-manrique.onrender.com/api/v1` (local development: `http://localhost:3001/api/v1`). Every endpoint is browsable and testable interactively in Swagger UI at `/api/v1/docs/`.
+How each user role interacts with the CardClash API. Live Render base URL: `https://cardclash-api-manrique.onrender.com/api/v1` (local development: `http://localhost:3001/api/v1`). Every endpoint is browsable and testable interactively in Swagger UI at `/api/v1/docs/`.
 
 ## Players
 
