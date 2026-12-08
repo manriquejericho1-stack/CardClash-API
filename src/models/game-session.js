@@ -10,6 +10,7 @@ module.exports = (sequelize, DataTypes) =>
       status: { type: DataTypes.STRING(30), allowNull: false, defaultValue: 'LOBBY' },
       max_players: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 30 },
       current_position: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+      question_started_at: { type: DataTypes.DATE, allowNull: true },
       started_at: { type: DataTypes.DATE, allowNull: true },
       ended_at: { type: DataTypes.DATE, allowNull: true },
     },
