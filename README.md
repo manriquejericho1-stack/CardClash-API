@@ -90,15 +90,18 @@ Send `Authorization: Bearer <token>` when calling protected endpoints.
 | PATCH | /question-sets/{id}/questions/{questionId} | `HOST` (owner), `ADMIN` | Update a question and optionally replace choices inside a transaction | 200 |
 | DELETE | /question-sets/{id}/questions/{questionId} | `HOST` (owner), `ADMIN` | Remove a question and re-number remaining positions inside a transaction | 204 |
 
-## Week 11 Endpoints (Sessions & Players)
+## Week 11 & Week 13 Endpoints (Sessions, Players & Gameplay)
 
 | Method | Path | Who may call it | Purpose | Success |
 |---|---|---|---|---|
 | POST | /sessions | `HOST`, `ADMIN` | Start a new session lobby with a server-generated 6-digit code | 201 |
 | GET | /sessions/{code} | Anyone | Read session details by 6-digit join code | 200 |
-| PATCH | /sessions/{code} | `HOST` (owner), `ADMIN` | Transition session status (`RUNNING` or `CLOSED`) | 200 |
+| PATCH | /sessions/{code} | `HOST` (owner), `ADMIN` | Start (`RUNNING`), advance `current_position` (`409` on invalid step), or close (`CLOSED`) | 200 |
 | POST | /sessions/{code}/players | Any signed-in user | Join a lobby (`201`) or rejoin existing seat (`200`) | 201 / 200 |
 | GET | /sessions/{code}/players | Anyone | List player nicknames and scores for a session | 200 |
+| GET | /sessions/{code}/question | Seated player, session `HOST`, `ADMIN` | Read the active question and choices (`is_correct` is never returned) | 200 |
+| POST | /sessions/{code}/answers | Seated player | Submit `{ question_id, choice_id }` scored server-side (`409` on duplicate/non-current) | 201 |
+| GET | /sessions/{code}/leaderboard | Anyone | List top players ordered by score with shared competition ranks (`?limit=10`) | 200 |
 
 ## Demo accounts
 
@@ -113,9 +116,14 @@ All seeded accounts share the demo password: `CardClash-2026!`
 | `20990008` | Demo Player Five | `PLAYER` | Free player account |
 | `20990009` | Demo Player Six | `PLAYER` | Second free player account |
 
+## Scoring and completion rules
+
+- **Time-weighted scoring**: Wrong or late submissions (`elapsedMs > time_limit_sec * 1000`) award `0` points. Otherwise `points = Math.round(base * (1 - elapsedMs / (2 * limitMs)))`, computed strictly on the server from `game_sessions.question_started_at`.
+- **Completed player definition**: A player counts as `COMPLETED` only when they answer every question in the session's question set before the host closes the game, which records `final_status = 'COMPLETED'` in `game_results` (`LEFT_EARLY` / `INCOMPLETE` otherwise).
+
 ## What "completed" means in my game
 
-A player is considered to have completed the game when their final game result has a status of `COMPLETED`. Players who leave early or do not finish the game are not considered completed.
+A player is considered to have completed the game when they submit an answer for every question in the session before it closes, giving their `game_results` row `final_status = 'COMPLETED'`. Players who leave early or miss questions receive `INCOMPLETE` and are not marked completed in `/results`.
 
 ## Tables
 
@@ -150,4 +158,4 @@ A player is considered to have completed the game when their final game result h
 | npm run db:check | Counts the rows in every table |
 | npm run db:reset | Empties the database, rebuilds every table and reloads the seed data |
 | npm run check | Runs the same automatic check that GitHub runs after every push |
-| npx newman run postman/cardclash-week13.postman_collection.json | Runs the full 83-request Week 13 M2 API collection against the running server |
+| npx newman run postman/cardclash-week13.postman_collection.json | Runs the full 107-request Week 13 API collection against the running server |
