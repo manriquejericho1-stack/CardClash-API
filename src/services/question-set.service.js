@@ -1,5 +1,18 @@
+const fs = require('fs');
+const path = require('path');
 const questionSetRepository = require('../repositories/question-set.repository');
 const { notFound, forbidden, conflict } = require('../errors/app-error');
+
+const COVERS_DIR = path.join(__dirname, '..', '..', 'uploads', 'covers');
+
+async function removeFileBestEffort(filePath) {
+  if (!filePath) return;
+  try {
+    await fs.promises.unlink(filePath);
+  } catch {
+    // Best-effort cleanup for rejected or replaced upload files.
+  }
+}
 
 async function findOrFail(id) {
   const questionSet = await questionSetRepository.findById(id);
@@ -72,6 +85,28 @@ async function remove(id, user) {
   await questionSetRepository.remove(questionSet);
 }
 
+// Rule: only the owning host or an admin may set or replace a question set's cover picture.
+async function uploadCover(id, file, user) {
+  let questionSet;
+  try {
+    questionSet = await findOrFail(id);
+    if (!isOwner(questionSet, user)) {
+      throw forbidden('This question set belongs to another host.');
+    }
+    const previousUrl = questionSet.cover_url;
+    const coverUrl = `/uploads/covers/${file.filename}`;
+    const updated = await questionSetRepository.update(questionSet, { cover_url: coverUrl });
+
+    if (previousUrl && previousUrl.startsWith('/uploads/covers/') && previousUrl !== coverUrl) {
+      await removeFileBestEffort(path.join(COVERS_DIR, path.basename(previousUrl)));
+    }
+    return updated;
+  } catch (error) {
+    await removeFileBestEffort(file && file.path);
+    throw error;
+  }
+}
+
 module.exports = {
   findOrFail,
   isOwner,
@@ -81,4 +116,5 @@ module.exports = {
   create,
   update,
   remove,
+  uploadCover,
 };
