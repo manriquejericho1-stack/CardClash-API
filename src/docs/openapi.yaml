@@ -60,6 +60,16 @@ components:
             error:
               code: AUTH_REQUIRED
               message: "Log in first: send the header Authorization: Bearer <token>."
+    HubKeyUnauthorized:
+      description: Missing or invalid X-Hub-Key header for Library Game Hub access
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error:
+              code: HUB_KEY_REQUIRED
+              message: Send the library key in the X-Hub-Key header.
     Forbidden:
       description: Authenticated account lacks the required role or ownership
       content:
@@ -530,6 +540,24 @@ paths:
           description: Service and database are up
           content:
             application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [ok, degraded]
+                  service:
+                    type: string
+                  version:
+                    type: string
+                  database:
+                    type: string
+                    enum: [up, down]
+                  uptime_seconds:
+                    type: integer
+                  timestamp:
+                    type: string
+                    format: date-time
               example:
                 status: ok
                 service: CardClash-API
@@ -541,6 +569,24 @@ paths:
           description: Database connection check failed
           content:
             application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [ok, degraded]
+                  service:
+                    type: string
+                  version:
+                    type: string
+                  database:
+                    type: string
+                    enum: [up, down]
+                  uptime_seconds:
+                    type: integer
+                  timestamp:
+                    type: string
+                    format: date-time
               example:
                 status: degraded
                 service: CardClash-API
@@ -558,6 +604,25 @@ paths:
           description: Game descriptor card
           content:
             application/json:
+              schema:
+                type: object
+                properties:
+                  slug:
+                    type: string
+                  name:
+                    type: string
+                  team:
+                    type: string
+                  developer:
+                    type: string
+                  description:
+                    type: string
+                  min_players:
+                    type: integer
+                  max_players:
+                    type: integer
+                  version:
+                    type: string
               example:
                 slug: card-clash
                 name: CardClash
@@ -591,7 +656,7 @@ paths:
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: "#/components/responses/Unauthorized"
+          $ref: "#/components/responses/HubKeyUnauthorized"
   /auth/register:
     post:
       tags:
@@ -670,6 +735,19 @@ paths:
           description: Login succeeded with HS256 Bearer token
           content:
             application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  token_type:
+                    type: string
+                    example: Bearer
+                  expires_in:
+                    type: string
+                    example: 1h
+                  user:
+                    $ref: "#/components/schemas/User"
               example:
                 token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjV9.sig
                 token_type: Bearer
@@ -1227,6 +1305,8 @@ paths:
                     properties:
                       choice_text:
                         type: string
+                        minLength: 1
+                        maxLength: 300
                       is_correct:
                         type: boolean
       responses:

@@ -28,3 +28,10 @@ test('GET /docs/ shows Swagger UI', async () => {
   expect(res.status).toBe(200);
   expect(res.text).toMatch(/swagger/i);
 });
+
+test('GET /results 401 spec matches HUB_KEY_REQUIRED', async () => {
+  const { body } = await request(app).get('/api/v1/openapi.json');
+  const res401 = body.paths['/results'].get.responses['401'];
+  expect(res401.$ref).toBe('#/components/responses/HubKeyUnauthorized');
+  expect(body.components.responses.HubKeyUnauthorized.content['application/json'].example.error.code).toBe('HUB_KEY_REQUIRED');
+});
