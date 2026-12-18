@@ -2,9 +2,10 @@
 
 All notable changes, newest first.
 
-## 1.0.0 (Weeks 15 to 16): API documentation, Render prep, and SE1 portfolio
-- Mounted OpenAPI 3.0.3 (`GET /api/v1/openapi.json`) and interactive Swagger UI (`GET /api/v1/docs/`) documenting all 26 operations before auth middleware, and enabled `tests/api/docs.api.test.js` (44 passing Jest tests, 92.24% line coverage).
-- Added `docs:dictionary` and `docs:api` scripts in `package.json`, generated [docs/data-dictionary.md](docs/data-dictionary.md) (all 20 PostgreSQL tables) and [docs/api-reference.md](docs/api-reference.md), completed [docs/technical-spec.md](docs/technical-spec.md), [docs/user-guide.md](docs/user-guide.md), and [docs/se2-handoff.md](docs/se2-handoff.md), and produced the six as-built architecture/UML/ERD diagrams under `docs/diagrams/`.
+## 1.0.0 (Weeks 15 to 18): API documentation, Render prep, SE1 portfolio, and test report
+- Mounted OpenAPI 3.0.3 (`GET /api/v1/openapi.json`) and interactive Swagger UI (`GET /api/v1/docs/`) documenting all 26 operations before auth middleware, aligned `GET /results` `401` (`HUB_KEY_REQUIRED`) and response schemas in `openapi.yaml`, and reached **45 passing Jest tests** across 11 suites (**93.27% line coverage**).
+- Added `docs:dictionary` and `docs:api` scripts in `package.json`, generated [docs/data-dictionary.md](docs/data-dictionary.md) (all 20 PostgreSQL tables) and [docs/api-reference.md](docs/api-reference.md), completed [docs/technical-spec.md](docs/technical-spec.md), [docs/user-guide.md](docs/user-guide.md), [docs/se2-handoff.md](docs/se2-handoff.md), and [docs/test-report.pdf](docs/test-report.pdf), and produced the six as-built architecture/UML/ERD diagrams under `docs/diagrams/`.
+- Added importable Postman environments (`postman/cardclash-local.postman_environment.json`, `postman/cardclash-render.postman_environment.json`) and the Render live smoke-test collection (`docs/cardclash-render-smoke.postman_collection.json`).
 
 ## 0.4.0 (Week 14): Server hardening and automated test suite
 - Added `trust proxy`, `helmet` (cross-origin resource policy), strict `cors` allow-list via `CORS_ORIGINS`, `DATABASE_URL` + optional `DB_SSL=true` configuration, isolated `<DB_NAME>_test` resolution when `NODE_ENV=test`, `start:render`, and the Render Blueprint in `render.yaml`.
