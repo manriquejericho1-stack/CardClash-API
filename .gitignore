@@ -26,3 +26,13 @@ Thumbs.db
 postman/collections/
 postman/environments/
 postman/globals/
+
+# Local CS 313 test report build helpers (docs/test-report.pdf stays tracked)
+CS313_3-2_Manrique_TestReport.pdf
+report-screenshots/
+postman-import/
+screenshots-checklist.json
+rebuild-test-report.js
+test-report.html
+test-report.built.html
+.pdf-temp-profile/
