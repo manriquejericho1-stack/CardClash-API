@@ -112,6 +112,11 @@ describe('Sessions, Players, Gameplay & Results API', () => {
     expect(fullErr.status).toBe(409);
     expect(fullErr.body.error.code).toBe('SESSION_FULL');
 
+    const lobbyPlayers = await request(app).get(`/api/v1/sessions/${code}/players`);
+    expect(lobbyPlayers.status).toBe(200);
+    expect(lobbyPlayers.body).toHaveLength(2);
+    expect(lobbyPlayers.body.map((p) => p.nickname)).toEqual(['AlphaOne', 'BetaTwo']);
+
     // Start game
     const startRes = await request(app)
       .patch(`/api/v1/sessions/${code}`)
@@ -119,6 +124,27 @@ describe('Sessions, Players, Gameplay & Results API', () => {
       .send({ status: 'RUNNING' });
     expect(startRes.status).toBe(200);
     expect(startRes.body.current_position).toBe(1);
+
+    // Unseated player cannot join a RUNNING session, and seated player cannot join a second session
+    const joinRunningErr = await request(app)
+      .post(`/api/v1/sessions/${code}/players`)
+      .set('Authorization', p3Header)
+      .send({ nickname: 'TooLateNow' });
+    expect(joinRunningErr.status).toBe(409);
+    expect(joinRunningErr.body.error.code).toBe('SESSION_NOT_JOINABLE');
+
+    const secondSession = await request(app)
+      .post('/api/v1/sessions')
+      .set('Authorization', hostHeader)
+      .send({ question_set_id: setId, mode: 'TEAM', max_players: 4 });
+    expect(secondSession.status).toBe(201);
+
+    const alreadyInGame = await request(app)
+      .post(`/api/v1/sessions/${secondSession.body.code}/players`)
+      .set('Authorization', p1Header)
+      .send({ nickname: 'AlphaTwo' });
+    expect(alreadyInGame.status).toBe(409);
+    expect(alreadyInGame.body.error.code).toBe('ALREADY_IN_GAME');
 
     // Unseated answer rejected before question/choice checks
     const outsiderAns = await request(app)
@@ -211,6 +237,13 @@ describe('Sessions, Players, Gameplay & Results API', () => {
       .send({ status: 'CLOSED' });
     expect(closeRes.status).toBe(200);
     expect(closeRes.body.status).toBe('CLOSED');
+
+    const joinClosedErr = await request(app)
+      .post(`/api/v1/sessions/${code}/players`)
+      .set('Authorization', p3Header)
+      .send({ nickname: 'AfterClose' });
+    expect(joinClosedErr.status).toBe(409);
+    expect(joinClosedErr.body.error.code).toBe('SESSION_ENDED');
 
     // Leaderboard & Hub /results
     const board = await request(app).get(`/api/v1/sessions/${code}/leaderboard?limit=10`);
