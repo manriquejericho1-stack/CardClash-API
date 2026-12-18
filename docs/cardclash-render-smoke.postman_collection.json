@@ -1,0 +1,578 @@
+{
+  "info": {
+    "name": "CardClash Live Smoke Test (Render)",
+    "description": "Runs the 6-step CS 313 Section 10.2 live smoke test against the Render deployment using the Render Postman environment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://cardclash-api-manrique.onrender.com/api/v1" },
+    { "key": "hubKey", "value": "" },
+    { "key": "adminSchoolId", "value": "" },
+    { "key": "adminPassword", "value": "" },
+    { "key": "smokePassword", "value": "SmokeTest-2026!" },
+    { "key": "smokeRunTag", "value": "" },
+    { "key": "smokeSince", "value": "" },
+    { "key": "smokeAdminToken", "value": "" },
+    { "key": "smokeHostSchoolId", "value": "" },
+    { "key": "smokeHostId", "value": "" },
+    { "key": "smokeHostToken", "value": "" },
+    { "key": "smokeP1SchoolId", "value": "" },
+    { "key": "smokeP1Token", "value": "" },
+    { "key": "smokeP2SchoolId", "value": "" },
+    { "key": "smokeP2Token", "value": "" },
+    { "key": "smokeSetId", "value": "" },
+    { "key": "smokeQ1Id", "value": "" },
+    { "key": "smokeQ1CorrectChoiceId", "value": "" },
+    { "key": "smokeQ1WrongChoiceId", "value": "" },
+    { "key": "smokeCode", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. GET /health (wake Render and verify database up)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const suffix = String(Date.now()).slice(-4);",
+              "const prefix1 = String(1000 + (Math.floor(Date.now() / 1000) % 8000));",
+              "const rand = () => String(Math.floor(10000000 + Math.random() * 89999999));",
+              "pm.collectionVariables.set('smokeRunTag', suffix);",
+              "pm.collectionVariables.set('smokeSince', new Date(Date.now() - 5000).toISOString());",
+              "pm.collectionVariables.set('smokeHostSchoolId', rand());",
+              "pm.collectionVariables.set('smokeP1SchoolId', rand());",
+              "pm.collectionVariables.set('smokeP2SchoolId', rand());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('database is up', function () { pm.expect(pm.response.json().database).to.eql('up'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["health"]
+        }
+      }
+    },
+    {
+      "name": "2. GET /game-info (verify game, username, version)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('matches CardClash build metadata', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.slug).to.eql('card-clash');",
+              "  pm.expect(body.developer).to.eql('manriquejericho1-stack');",
+              "  pm.expect(body.version).to.eql('1.0.0');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/game-info",
+          "host": ["{{baseUrl}}"],
+          "path": ["game-info"]
+        }
+      }
+    },
+    {
+      "name": "3a. Admin logs in (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('returns admin JWT token', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.user.role).to.eql('ADMIN');",
+              "  pm.collectionVariables.set('smokeAdminToken', body.token);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"school_id\": \"{{adminSchoolId}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "3b. Register fresh account to promote as Host (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('smokeHostId', pm.response.json().user.user_id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"school_id\": \"{{smokeHostSchoolId}}\",\n  \"full_name\": \"Smoke Host\",\n  \"email\": \"smoke.host.{{smokeHostSchoolId}}@cardclash.test\",\n  \"password\": \"{{smokePassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "3c. Admin promotes account to HOST (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('role updated to HOST', function () { pm.expect(pm.response.json().user.role).to.eql('HOST'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{smokeAdminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users/{{smokeHostId}}/role",
+          "host": ["{{baseUrl}}"],
+          "path": ["users", "{{smokeHostId}}", "role"]
+        },
+        "body": { "mode": "raw", "raw": "{\n  \"role\": \"HOST\"\n}" }
+      }
+    },
+    {
+      "name": "3d. Promoted Host logs in (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.collectionVariables.set('smokeHostToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"school_id\": \"{{smokeHostSchoolId}}\",\n  \"password\": \"{{smokePassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4a. Host creates question set (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('smokeSetId', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{smokeHostToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": { "raw": "{{baseUrl}}/question-sets", "host": ["{{baseUrl}}"], "path": ["question-sets"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Live Smoke Set {{smokeRunTag}}\",\n  \"subject\": \"Software Engineering\",\n  \"is_public\": false\n}"
+        }
+      }
+    },
+    {
+      "name": "4b. Host adds Question 1 (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "const q = pm.response.json();",
+              "pm.collectionVariables.set('smokeQ1Id', q.id);",
+              "pm.collectionVariables.set('smokeQ1CorrectChoiceId', q.choices.find(c => c.is_correct).id);",
+              "pm.collectionVariables.set('smokeQ1WrongChoiceId', q.choices.find(c => !c.is_correct).id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{smokeHostToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/question-sets/{{smokeSetId}}/questions",
+          "host": ["{{baseUrl}}"],
+          "path": ["question-sets", "{{smokeSetId}}", "questions"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Which status means created?\",\n  \"time_limit_sec\": 30,\n  \"points\": 1000,\n  \"choices\": [\n    { \"choice_text\": \"201\", \"is_correct\": true },\n    { \"choice_text\": \"404\", \"is_correct\": false }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "4c. Host opens game session lobby (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('smokeCode', pm.response.json().code);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{smokeHostToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": { "raw": "{{baseUrl}}/sessions", "host": ["{{baseUrl}}"], "path": ["sessions"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question_set_id\": {{smokeSetId}},\n  \"mode\": \"SOLO\",\n  \"max_players\": 10\n}"
+        }
+      }
+    },
+    {
+      "name": "4d-1. Register Player 1 (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('status is 201', function () { pm.response.to.have.status(201); });"]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"school_id\": \"{{smokeP1SchoolId}}\",\n  \"full_name\": \"Smoke Player 1\",\n  \"email\": \"smoke.p1.{{smokeP1SchoolId}}@cardclash.test\",\n  \"password\": \"{{smokePassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4d-2. Login Player 1 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.collectionVariables.set('smokeP1Token', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"school_id\": \"{{smokeP1SchoolId}}\",\n  \"password\": \"{{smokePassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4e-1. Register Player 2 (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('status is 201', function () { pm.response.to.have.status(201); });"]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"school_id\": \"{{smokeP2SchoolId}}\",\n  \"full_name\": \"Smoke Player 2\",\n  \"email\": \"smoke.p2.{{smokeP2SchoolId}}@cardclash.test\",\n  \"password\": \"{{smokePassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4e-2. Login Player 2 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.collectionVariables.set('smokeP2Token', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"school_id\": \"{{smokeP2SchoolId}}\",\n  \"password\": \"{{smokePassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4f. Player 1 joins session (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('status is 201', function () { pm.response.to.have.status(201); });"]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{smokeP1Token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sessions/{{smokeCode}}/players",
+          "host": ["{{baseUrl}}"],
+          "path": ["sessions", "{{smokeCode}}", "players"]
+        },
+        "body": { "mode": "raw", "raw": "{\n  \"nickname\": \"SmokeAlpha\"\n}" }
+      }
+    },
+    {
+      "name": "4g. Player 2 joins session (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('status is 201', function () { pm.response.to.have.status(201); });"]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{smokeP2Token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sessions/{{smokeCode}}/players",
+          "host": ["{{baseUrl}}"],
+          "path": ["sessions", "{{smokeCode}}", "players"]
+        },
+        "body": { "mode": "raw", "raw": "{\n  \"nickname\": \"SmokeBeta\"\n}" }
+      }
+    },
+    {
+      "name": "5a. Host starts game (200 RUNNING)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('status is 200', function () { pm.response.to.have.status(200); });"]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{smokeHostToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sessions/{{smokeCode}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["sessions", "{{smokeCode}}"]
+        },
+        "body": { "mode": "raw", "raw": "{\n  \"status\": \"RUNNING\"\n}" }
+      }
+    },
+    {
+      "name": "5b. Player 1 answers correctly (201, points awarded)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('awards positive points', function () { pm.expect(pm.response.json().points_earned).to.be.above(0); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{smokeP1Token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sessions/{{smokeCode}}/answers",
+          "host": ["{{baseUrl}}"],
+          "path": ["sessions", "{{smokeCode}}", "answers"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question_id\": {{smokeQ1Id}},\n  \"choice_id\": {{smokeQ1CorrectChoiceId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "5c. Player 2 answers wrongly (201, 0 points)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('awards 0 points', function () { pm.expect(pm.response.json().points_earned).to.eql(0); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{smokeP2Token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sessions/{{smokeCode}}/answers",
+          "host": ["{{baseUrl}}"],
+          "path": ["sessions", "{{smokeCode}}", "answers"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question_id\": {{smokeQ1Id}},\n  \"choice_id\": {{smokeQ1WrongChoiceId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "5d. Host closes game (200 CLOSED)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('status is CLOSED', function () { pm.expect(pm.response.json().status).to.eql('CLOSED'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{smokeHostToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sessions/{{smokeCode}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["sessions", "{{smokeCode}}"]
+        },
+        "body": { "mode": "raw", "raw": "{\n  \"status\": \"CLOSED\"\n}" }
+      }
+    },
+    {
+      "name": "6. GET /results with live Hub key (Screenshot S10.2)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('lists smoke game with ranked podium', function () {",
+              "  const body = pm.response.json();",
+              "  const game = body.results.find(g => g.session_code === pm.collectionVariables.get('smokeCode'));",
+              "  pm.expect(game).to.be.an('object');",
+              "  pm.expect(game.podium[0].rank).to.eql(1);",
+              "  pm.expect(game.podium[0].nickname).to.eql('SmokeAlpha');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "X-Hub-Key", "value": "{{hubKey}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/results?since={{smokeSince}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["results"],
+          "query": [{ "key": "since", "value": "{{smokeSince}}" }]
+        }
+      }
+    }
+  ]
+}
